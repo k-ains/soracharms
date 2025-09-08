@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sora Charms - Create Your Bracelet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #FFFDFB;
+        }
+        .font-brand-title { font-family: 'Playfair Display', serif; }
+        .brand-red { color: #A70000; }
+        .bg-brand-red { background-color: #A70000; }
+        .hover\:bg-brand-red-dark:hover { background-color: #8C0000; }
+        
+        /* Custom Scrollbars */
+        #modal-charm-gallery::-webkit-scrollbar, #bracelet-assembly::-webkit-scrollbar, #terms-modal-content::-webkit-scrollbar { 
+            height: 8px;
+            width: 8px; 
+        }
+        #modal-charm-gallery::-webkit-scrollbar-track, #bracelet-assembly::-webkit-scrollbar-track, #terms-modal-content::-webkit-scrollbar-track { background: #f1f5f9; }
+        #modal-charm-gallery::-webkit-scrollbar-thumb, #bracelet-assembly::-webkit-scrollbar-thumb, #terms-modal-content::-webkit-scrollbar-thumb { 
+            background: #d1d5db; 
+            border-radius: 10px; 
+        }
+       #modal-charm-gallery::-webkit-scrollbar-thumb:hover, #bracelet-assembly::-webkit-scrollbar-thumb:hover, #terms-modal-content::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+        .charm-draggable { 
+            cursor: grab; 
+            user-select: none; /* Prevent text selection on mobile */
+            -webkit-user-select: none; /* Safari */
+            touch-action: none; /* Recommended for draggable elements */
+        }
+        .charm-draggable:active { cursor: grabbing; }
+        .dragging {
+            opacity: 0.5;
+            background: #e5e7eb;
+        }
+        
+        #bracelet-assembly {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            min-height: 140px;
+            padding-bottom: 1rem;
+        }
+
+      .bracelet-charm-item {
+    width: 4rem;
+    flex-shrink: 0;
+}
+.bracelet-charm-item.watch-head {
+    width: 10rem;     /* still wide */
+    height: 7rem;     /* Make it TALLER! */
+}
+.bracelet-charm-item.watch-head .h-16 {
+    height: 7rem !important; /* Overwrite the height for the image container */
+}
+
+
+        .drag-over {
+            border-color: #A70000;
+            background-color: #fef2f2;
+        }
+        .step-heading {
+            font-family: 'Playfair Display', serif;
+            color: #A70000;
+        }
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-6">
+        <header class="text-center mb-8">
+            <h1 class="font-brand-title text-5xl md:text-6xl brand-red">Sora Charms</h1>
+            <p class="text-gray-500 mt-2 text-sm tracking-wider">CREATE YOUR OWN ITALIAN CHARM BRACELET</p>
+            <p class="text-gray-600 mt-4 max-w-2xl mx-auto">This tool helps you visualize and design your perfect Italian charm bracelet. Once you're happy with your creation, save the image to share with us!</p>
+        </header>
+
+        <div class="flex flex-col gap-8">
+
+            <div class="bg-white p-6 rounded-2xl shadow-lg w-full sticky top-4 z-10 border-b-4 border-gray-100">
+                <div>
+                    <h2 class="text-3xl step-heading mb-1">Step 1: Build Your Bracelet</h2>
+                    <p class="text-gray-600 mb-4">Click charms from the gallery below to add them here. Drag to reorder.</p>
+                    <div class="flex justify-end items-center mb-4">
+                        <div class="text-right">
+                           <span class="font-semibold">Total Links:</span>
+                           <span id="link-counter" class="ml-2 inline-block text-lg font-bold brand-red">0</span>
+                        </div>
+                    </div>
+<div id="bracelet-assembly" class="w-full p-4 flex justify-start items-end gap-x-0">
+                        <p id="empty-bracelet-message" class="text-gray-500 text-center w-full">Your bracelet is empty!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-lg w-full">
+                <h2 class="text-2xl font-semibold mb-4">Charm Gallery</h2>
+                <div id="category-filters" class="flex flex-wrap gap-2 mb-6"></div>
+                <div id="charm-gallery" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-3 min-h-[280px]">
+                    <!-- Charms will be dynamically inserted here -->
+                </div>
+                <div id="pagination-controls" class="flex justify-between items-center mt-6">
+                    <button id="prev-page" class="pagination-btn px-4 py-2 text-sm bg-gray-200 rounded-md hover:bg-gray-300 disabled:opacity-50">Previous</button>
+                    <span id="page-info" class="text-sm text-gray-600"></span>
+                    <button id="next-page" class="pagination-btn px-4 py-2 text-sm bg-gray-200 rounded-md hover:bg-gray-300 disabled:opacity-50">Next</button>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-lg w-full">
+                <div class="pb-6 border-b">
+                    <h2 class="text-3xl step-heading mb-1">Step 2: Add Alternatives</h2>
+                    <p class="text-gray-600 mb-4">Choose at least 3 alternatives in case your first choices are unavailable.</p>
+                    <div class="flex justify-end items-center mb-4">
+                        <button id="add-alternative-btn" class="px-4 py-2 text-sm bg-brand-red text-white rounded-full font-semibold hover:bg-brand-red-dark transition-colors">+ Add Alternative</button>
+                    </div>
+                    <div id="alternatives-assembly" class="bg-gray-50 w-full p-4 rounded-lg flex flex-wrap justify-start content-start items-start gap-x-2 gap-y-4 min-h-[120px]">
+                        <p id="empty-alternatives-message" class="text-gray-500 text-center w-full mt-4">No alternatives selected.</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 pb-6 border-b">
+                    <h2 class="text-3xl step-heading mb-1">Step 3: Enter Your Details</h2>
+                    <p class="text-gray-600 mb-4">This will be included on your saved image.</p>
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="text" id="customer-name" placeholder="Name (Optional)" class="w-full p-3 border border-gray-300 rounded-md focus:ring-brand-red focus:border-brand-red">
+                        <input type="text" id="customer-username" placeholder="Username" class="w-full p-3 border border-gray-300 rounded-md focus:ring-brand-red focus:border-brand-red">
+                    </div>
+                </div>
+                
+                <div class="mt-6 pb-6 border-b">
+                    <h2 class="text-3xl step-heading mb-1">Step 4: Review & Agree</h2>
+                     <div class="bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 p-4 rounded-lg" role="alert">
+                        <h3 class="font-bold text-yellow-900">Please Note</h3>
+                        <ul class="mt-2 list-disc list-inside text-sm space-y-1">
+                            <li>This is a bracelet builder, not an order form.</li>
+                            <li>To inquire, please send the saved image to our Instagram: <a href="https://www.instagram.com/soracharmsph" target="_blank" class="font-bold underline hover:text-yellow-900">@soracharmsph</a>.</li>
+                            <li>All charms are subject to availability. The displayed price is an estimate and does not include the shipping fee.</li>
+                            <li>By saving, you agree to the full terms and conditions.</li>
+                        </ul>
+                         <button id="view-terms-btn" class="mt-4 px-4 py-2 text-xs bg-yellow-400 text-yellow-900 rounded-full font-semibold hover:bg-yellow-500 transition-colors">View Terms & Conditions</button>
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <h2 class="text-3xl step-heading mb-4 text-center">Step 5: Save & Finish</h2>
+                    <div class="flex flex-col md:flex-row justify-between items-center gap-6 bg-gray-100 p-4 rounded-lg">
+                         <div class="text-center md:text-left">
+                            <span class="text-lg text-gray-700">Estimated Price:</span>
+                            <span id="total-price" class="text-3xl font-bold brand-red ml-2">0 PHP</span>
+                             <p class="text-xs text-gray-500 mt-1">(Shipping fee not included)</p>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+                             <button id="reset-bracelet-btn" class="w-full px-6 py-3 text-sm text-gray-600 bg-gray-200 hover:bg-gray-300 rounded-lg font-semibold transition-colors">Start Over</button>
+                             <button id="save-bracelet" class="w-full bg-brand-red text-white py-3 px-8 rounded-lg font-semibold hover:bg-brand-red-dark transition-colors duration-300 shadow-md">
+                                Save My Bracelet
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Alternatives Modal -->
+    <div id="alternatives-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+            <div class="p-4 border-b flex justify-between items-center">
+                <h2 class="text-2xl font-semibold">Select an Alternative</h2>
+                <button id="close-alternatives-modal-btn" class="text-gray-500 hover:text-black text-3xl">&times;</button>
+            </div>
+            <div id="modal-charm-gallery" class="p-6 grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-4 overflow-y-auto">
+                <!-- Modal charm gallery content goes here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmation-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md text-center p-6 transform">
+            <h2 id="confirmation-title" class="text-2xl font-semibold mb-2">Are you sure?</h2>
+            <p id="confirmation-message" class="text-gray-600 mb-6"></p>
+            <div id="confirmation-buttons" class="flex justify-center gap-4">
+                <button id="confirmation-cancel-btn" class="px-6 py-2 text-sm text-gray-600 bg-gray-200 hover:bg-gray-300 rounded-lg font-semibold transition-colors">Cancel</button>
+                <button id="confirmation-proceed-btn" class="bg-brand-red text-white py-2 px-8 rounded-lg font-semibold hover:bg-brand-red-dark transition-colors duration-300 shadow-md">Proceed</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Alert Modal -->
+    <div id="alert-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md text-center p-6 transform">
+            <h2 class="text-2xl font-semibold mb-2 brand-red">Notice</h2>
+            <p id="alert-message" class="text-gray-600 mb-6"></p>
+            <div class="flex justify-center">
+                <button id="alert-ok-btn" class="bg-brand-red text-white py-2 px-8 rounded-lg font-semibold hover:bg-brand-red-dark transition-colors duration-300 shadow-md">OK</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Terms & Conditions Modal -->
+    <div id="terms-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col transform">
+            <div class="p-4 border-b flex justify-between items-center flex-shrink-0">
+                <h2 class="text-3xl step-heading">Terms & Conditions</h2>
+                <button id="close-terms-modal-btn" class="text-gray-500 hover:text-black text-3xl">&times;</button>
+            </div>
+            <div id="terms-modal-content" class="p-6 text-sm text-gray-700 overflow-y-auto space-y-4">
+                <div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">Order Process</h3>
+                    <ul class="list-disc list-inside space-y-1 pl-2">
+                        <li>Orders are placed through a Google Form, which will be posted before each batch opens.</li>
+                        <li>Once your form is submitted, you'll receive a confirmation message within 24-48 hours.</li>
+                        <li>Orders that include watches may be marked as pre-orders if stocks are still in transit.</li>
+                    </ul>
+                </div>
+                 <div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">Production Time</h3>
+                    <ul class="list-disc list-inside space-y-1 pl-2">
+                        <li>All items are handmade and processed in the order received.</li>
+                        <li>Please allow 5-7 business days for production (excluding weekends and holidays).</li>
+                        <li>Production time may vary during peak season or due to restocking delays.</li>
+                    </ul>
+                </div>
+                 <div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">Payment</h3>
+                    <ul class="list-disc list-inside space-y-1 pl-2">
+                        <li><span class="font-semibold">50% down payment is required before production begins.</span> It must be made within 24 hours after order confirmation.</li>
+                        <li>The <span class="font-semibold">full payment</span> must be settled within 24 hours upon completion of the order.</li>
+                        <li>Failure to comply will result in the customer being posted as a bogus buyer (including name and Instagram handle) for awareness purposes.</li>
+                        <li>Accepted payment methods: GCASH, BPI, PAYMAYA.</li>
+                        <li>No cash on delivery (COD) at the moment.</li>
+                    </ul>
+                </div>
+                 <div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">Shipping & Delivery</h3>
+                    <ul class="list-disc list-inside space-y-1 pl-2">
+                        <li>We ship nationwide via J&T.</li>
+                        <li>Shipping fees are shouldered by the buyer and will be calculated based on your location and item amount.</li>
+                        <li>Tracking details will be provided once the package is shipped.</li>
+                        <li>We are not liable for courier delays or lost parcels once the item has been handed over for delivery.</li>
+                    </ul>
+                </div>
+                 <div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">Cancellation & Order Changes</h3>
+                    <ul class="list-disc list-inside space-y-1 pl-2">
+                        <li>No cancellations are allowed once the order form is submitted. <span class="font-semibold">50% of the order total will be charged for cancellation.</span></li>
+                        <li>Up to 2 changes can be made to the order once the form is submitted.</li>
+                        <li>Refunds will not be issued for orders cancelled at the customer's request after submission.</li>
+                    </ul>
+                </div>
+                 <div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">Returns & Refunds</h3>
+                    <ul class="list-disc list-inside space-y-1 pl-2">
+                        <li>Refunds will only be issued if we are unable to fulfill your order.</li>
+                        <li>If your item arrives damaged, please contact us within 24 hours with an unpacking video, item photos, and a description.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">Design & Customization</h3>
+                    <ul class="list-disc list-inside space-y-1 pl-2">
+                        <li>Custom themes or charms are subject to availability.</li>
+                        <li>If a requested design is unavailable, we'll offer a close alternative or contact you for preferences.</li>
+                    </ul>
+                </div>
+                 <div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">Privacy & Confidentiality</h3>
+                    <ul class="list-disc list-inside space-y-1 pl-2">
+                        <li>All personal information shared through the order form will be kept confidential and used solely for order processing and delivery—unless Payment Term, bullet 3 has been violated.</li>
+                    </ul>
+                </div>
+            </div>
+             <div class="p-4 bg-gray-50 border-t flex-shrink-0">
+                <button id="terms-modal-ok-btn" class="w-full bg-brand-red text-white py-2 px-6 rounded-lg font-semibold hover:bg-brand-red-dark transition-colors duration-300">I Understand</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const allCharms = [
+                { id: 'P-Silver', category: 'Plains', price: 20, links: 1, imageUrl: 'charms/P-Silver.png' },
+                { id: 'P-Gold', category: 'Plains', price: 20, links: 1, imageUrl: 'charms/P-Gold.png' },
+                { id: 'P-Rose', category: 'Plains', price: 20, links: 1, imageUrl: 'charms/P-Rose.png' },
+                { id: 'P-Purple', category: 'Plains', price: 20, links: 1, imageUrl: 'charms/P-Purple.png' },
+                { id: 'P-Blue', category: 'Plains', price: 20, links: 1, imageUrl: 'charms/P-Blue.png' },
+                { id: 'P-Black', category: 'Plains', price: 20, links: 1, imageUrl: 'charms/P-Black.png' },
+                { id: 'CC1S', category: 'Concaves', price: 50, links: 1, imageUrl: 'charms/CC1S.png' },
+                { id: 'CC2S', category: 'Concaves', price: 50, links: 1, imageUrl: 'charms/CC2S.png' },
+                { id: 'CC3S', category: 'Concaves', price: 50, links: 1, imageUrl: 'charms/CC3S.png' },
+                { id: 'CC1G', category: 'Concaves', price: 50, links: 1, imageUrl: 'charms/CC1G.png' },
+                { id: 'CC2G', category: 'Concaves', price: 50, links: 1, imageUrl: 'charms/CC2G.png' },
+                { id: 'CC3G', category: 'Concaves', price: 50, links: 1, imageUrl: 'charms/CC3G.png' },
+                { id: 'E01S', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E01S.png' },
+                { id: 'E02S', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E02S.png' },
+                { id: 'E03S', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E03S.png' },
+                { id: 'E01G', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E01G.png' },
+                { id: 'E02G', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E02G.png' },
+                { id: 'E03G', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E03G.png' },
+                { id: 'E04S', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E04S.png' },
+                { id: 'E05S', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E05S.png' },
+                { id: 'E06S', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E06S.png' },
+                { id: 'E04G', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E04G.png' },
+                { id: 'E05G', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E05G.png' },
+                { id: 'E06G', category: 'Embossed', price: 50, links: 1, imageUrl: 'charms/E06G.png' },
+                { id: 'A5S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A5S.png' },
+                { id: 'A10S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A10S.png' },
+                { id: 'A15S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A15S.png' },
+                { id: 'A20S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A20S.png' },
+                { id: 'A25S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A25S.png' },
+                { id: 'A30S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A30S.png' },
+                { id: 'A35S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A35S.png' },
+                { id: 'A40S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A40S.png' },
+                { id: 'A45S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A45S.png' },
+                { id: 'A50S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A50S.png' },
+                { id: 'A55S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A55S.png' },
+                { id: 'A60S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A60S.png' },
+                { id: 'A65S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A65S.png' },
+                { id: 'A70S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A70S.png' },
+                { id: 'A75S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A75S.png' },
+                { id: 'A80S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A80S.png' },
+                { id: 'A85S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A85S.png' },
+                { id: 'A90S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A90S.png' },
+                { id: 'A95S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A95S.png' },
+                { id: 'A100S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A100S.png' },
+                { id: 'A105S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A105S.png' },
+                { id: 'A110S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A110S.png' },
+                { id: 'A115S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A115S.png' },
+                { id: 'A120S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A120S.png' },
+                { id: 'A125S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A125S.png' },
+                { id: 'A130S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A130S.png' },
+                { id: 'A135S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A135S.png' },
+                { id: 'A140S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A140S.png' },
+                { id: 'A145S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A145S.png' },
+                { id: 'A150S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A150S.png' },
+                { id: 'A155S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A155S.png' },
+                { id: 'A160S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A160S.png' },
+                { id: 'A165S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A165S.png' },
+                { id: 'A170S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A170S.png' },
+                { id: 'A175S', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A175S.png' },
+                { id: 'A20G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A20G.png' },
+                { id: 'A25G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A25G.png' },
+                { id: 'A30G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A30G.png' },
+                { id: 'A35G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A35G.png' },
+                { id: 'A40G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A40G.png' },
+                { id: 'A45G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A45G.png' },
+                { id: 'A50G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A50G.png' },
+                { id: 'A55G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A55G.png' },
+                { id: 'A60G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A60G.png' },
+                { id: 'A65G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A65G.png' },
+                { id: 'A70G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A70G.png' },
+                { id: 'A75G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A75G.png' },
+                { id: 'A80G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A80G.png' },
+                { id: 'A85G', category: 'Art', price: 100, links: 1, imageUrl: 'charms/A85G.png' },
+                { id: 'D5S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D5S.png' },{ id: 'D10S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D10S.png' },{ id: 'D15S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D15S.png' },{ id: 'D20S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D20S.png' },{ id: 'D25S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D25S.png' },{ id: 'D30S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D30S.png' },{ id: 'D35S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D35S.png' },{ id: 'D40S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D40S.png' },{ id: 'D45S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D45S.png' },{ id: 'D50S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D50S.png' },{ id: 'D55S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D55S.png' },{ id: 'D60S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D60S.png' },{ id: 'D65S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D65S.png' },{ id: 'D70S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D70S.png' },{ id: 'D75S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D75S.png' },{ id: 'D80S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D80S.png' },{ id: 'D85S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D85S.png' },{ id: 'D90S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D90S.png' },{ id: 'D95S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D95S.png' },{ id: 'D100S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D100S.png' },{ id: 'D105S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D105S.png' },{ id: 'D110S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D110S.png' },{ id: 'D115S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D115S.png' },{ id: 'D120S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D120S.png' },{ id: 'D125S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D125S.png' },{ id: 'D130S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D130S.png' },{ id: 'D135S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D135S.png' },{ id: 'D140S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D140S.png' },{ id: 'D145S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D145S.png' },{ id: 'D150S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D150S.png' },{ id: 'D155S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D155S.png' },{ id: 'D160S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D160S.png' },{ id: 'D165S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D165S.png' },{ id: 'D170S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D170S.png' },{ id: 'D175S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D175S.png' },{ id: 'D180S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D180S.png' },{ id: 'D185S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D185S.png' },{ id: 'D190S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D190S.png' },{ id: 'D195S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D195S.png' },{ id: 'D200S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D200S.png' },{ id: 'D205S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D205S.png' },{ id: 'D210S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D210S.png' },{ id: 'D215S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D215S.png' },{ id: 'D220S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D220S.png' },{ id: 'D225S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D225S.png' },{ id: 'D230S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D230S.png' },{ id: 'D235S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D235S.png' },{ id: 'D240S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D240S.png' },{ id: 'D245S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D245S.png' },{ id: 'D250S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D250S.png' },{ id: 'D255S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D255S.png' },{ id: 'D260S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D260S.png' },{ id: 'D265S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D265S.png' },{ id: 'D270S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D270S.png' },{ id: 'D275S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D275S.png' },{ id: 'D280S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D280S.png' },{ id: 'D285S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D285S.png' },{ id: 'D290S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D290S.png' },{ id: 'D295S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D295S.png' },{ id: 'D300S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D300S.png' },{ id: 'D305S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D305S.png' },{ id: 'D310S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D310S.png' },{ id: 'D315S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D315S.png' },{ id: 'D320S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D320S.png' },{ id: 'D325S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D325S.png' },{ id: 'D330S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D330S.png' },{ id: 'D335S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D335S.png' },{ id: 'D340S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D340S.png' },{ id: 'D345S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D345S.png' },{ id: 'D350S', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D350S.png' },
+                { id: 'D5G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D5G.png' },{ id: 'D10G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D10G.png' },{ id: 'D15G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D15G.png' },{ id: 'D20G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D20G.png' },{ id: 'D25G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D25G.png' },{ id: 'D30G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D30G.png' },{ id: 'D35G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D35G.png' },{ id: 'D40G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D40G.png' },{ id: 'D45G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D45G.png' },{ id: 'D50G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D50G.png' },{ id: 'D55G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D55G.png' },{ id: 'D60G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D60G.png' },{ id: 'D65G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D65G.png' },{ id: 'D70G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D70G.png' },{ id: 'D75G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D75G.png' },{ id: 'D80G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D80G.png' },{ id: 'D85G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D85G.png' },{ id: 'D90G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D90G.png' },{ id: 'D95G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D95G.png' },{ id: 'D100G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D100G.png' },{ id: 'D105G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D105G.png' },{ id: 'D110G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D110G.png' },{ id: 'D115G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D115G.png' },{ id: 'D120G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D120G.png' },{ id: 'D125G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D125G.png' },{ id: 'D130G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D130G.png' },{ id: 'D135G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D135G.png' },{ id: 'D140G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D140G.png' },{ id: 'D145G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D145G.png' },{ id: 'D150G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D150G.png' },{ id: 'D155G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D155G.png' },{ id: 'D160G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D160G.png' },{ id: 'D165G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D165G.png' },{ id: 'D170G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D170G.png' },{ id: 'D175G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D175G.png' },{ id: 'D180G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D180G.png' },{ id: 'D185G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D185G.png' },{ id: 'D190G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D190G.png' },{ id: 'D195G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D195G.png' },{ id: 'D200G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D200G.png' },{ id: 'D205G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D205G.png' },{ id: 'D210G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D210G.png' },{ id: 'D215G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D215G.png' },{ id: 'D220G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D220G.png' },{ id: 'D225G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D225G.png' },{ id: 'D230G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D230G.png' },{ id: 'D235G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D235G.png' },{ id: 'D240G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D240G.png' },{ id: 'D245G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D245G.png' },{ id: 'D250G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D250G.png' },{ id: 'D255G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D255G.png' },{ id: 'D260G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D260G.png' },{ id: 'D265G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D265G.png' },{ id: 'D270G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D270G.png' },{ id: 'D275G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D275G.png' },{ id: 'D280G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D280G.png' },{ id: 'D285G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D285G.png' },{ id: 'D290G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D290G.png' },{ id: 'D295G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D295G.png' },{ id: 'D300G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D300G.png' },{ id: 'D305G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D305G.png' },{ id: 'D310G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D310G.png' },{ id: 'D315G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D315G.png' },{ id: 'D320G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D320G.png' },{ id: 'D325G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D325G.png' },{ id: 'D330G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D330G.png' },{ id: 'D335G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D335G.png' },{ id: 'D340G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D340G.png' },{ id: 'D345G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D345G.png' },{ id: 'D350G', category: 'Danglings', price: 100, links: 1, imageUrl: 'charms/D350G.png' },
+                { id: 'T5S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T5S.png' },{ id: 'T10S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T10S.png' },{ id: 'T15S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T15S.png' },{ id: 'T20S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T20S.png' },{ id: 'T25S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T25S.png' },{ id: 'T30S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T30S.png' },{ id: 'T35S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T35S.png' },{ id: 'T40S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T40S.png' },{ id: 'T45S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T45S.png' },{ id: 'T50S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T50S.png' },{ id: 'T55S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T55S.png' },{ id: 'T60S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T60S.png' },{ id: 'T65S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T65S.png' },{ id: 'T70S', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T70S.png' },
+                { id: 'T5G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T5G.png' },{ id: 'T10G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T10G.png' },{ id: 'T15G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T15G.png' },{ id: 'T20G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T20G.png' },{ id: 'T25G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T25G.png' },{ id: 'T30G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T30G.png' },{ id: 'T35G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T35G.png' },{ id: 'T40G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T40G.png' },{ id: 'T45G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T45G.png' },{ id: 'T50G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T50G.png' },{ id: 'T55G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T55G.png' },{ id: 'T60G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T60G.png' },{ id: 'T65G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T65G.png' },{ id: 'T70G', category: 'Twins', price: 150, links: 1, imageUrl: 'charms/T70G.png' },
+                { id: 'W01S', category: 'Watch Heads', price: 400, links: 4, imageUrl: 'charms/W01S.png' },
+                { id: 'W02S', category: 'Watch Heads', price: 400, links: 4, imageUrl: 'charms/W02S.png' },
+                { id: 'W03S', category: 'Watch Heads', price: 400, links: 4, imageUrl: 'charms/W03S.png' },
+                { id: 'W04S', category: 'Watch Heads', price: 400, links: 4, imageUrl: 'charms/W04S.png' },
+                { id: 'W05S', category: 'Watch Heads', price: 400, links: 4, imageUrl: 'charms/W05S.png' },
+                { id: 'W06S', category: 'Watch Heads', price: 400, links: 4, imageUrl: 'charms/W06S.png' },
+                { id: 'W07S', category: 'Watch Heads', price: 400, links: 4, imageUrl: 'charms/W07S.png' },
+                { id: 'W08S', category: 'Watch Heads', price: 400, links: 4, imageUrl: 'charms/W08S.png' },
+                { id: 'W09S', category: 'Watch Heads', price: 400, links: 4, imageUrl: 'charms/W09S.png' },
+                { id: 'W10S', category: 'Watch Heads', price: 400, links: 4, imageUrl: 'charms/W10S.png' },
+                { id: 'CA01S', category: 'Special Links', price: 400, links: 4, imageUrl: 'charms/CA01S.png' },
+                { id: 'CA02S', category: 'Special Links', price: 400, links: 4, imageUrl: 'charms/CA02S.png' },
+                { id: 'CP01', category: 'Special Links', price: 150, links: 1, imageUrl: 'charms/CP01.png' },
+                { id: 'SC01', category: 'Special Links', price: 150, links: 1, imageUrl: 'charms/SC01.png' }
+            ];
+
+            let bracelet = [], alternativeCharms = [], draggedItemIndex = null, draggedItem = null;
+            let currentCharmList = allCharms;
+            let currentPage = 1;
+            const charmsPerPage = 20;
+            let confirmCallback = null;
+
+            const gallery = document.getElementById('charm-gallery');
+            const braceletAssembly = document.getElementById('bracelet-assembly');
+            const alternativesAssembly = document.getElementById('alternatives-assembly');
+            const emptyBraceletMessage = document.getElementById('empty-bracelet-message');
+            const emptyAlternativesMessage = document.getElementById('empty-alternatives-message');
+            const totalPriceEl = document.getElementById('total-price');
+            const linkCounterEl = document.getElementById('link-counter');
+            const categoryFiltersContainer = document.getElementById('category-filters');
+            const resetBraceletBtn = document.getElementById('reset-bracelet-btn');
+            const saveBraceletBtn = document.getElementById('save-bracelet');
+            const customerNameInput = document.getElementById('customer-name');
+            const customerUsernameInput = document.getElementById('customer-username');
+            const alternativesModal = document.getElementById('alternatives-modal');
+            const modalCharmGallery = document.getElementById('modal-charm-gallery');
+            const addAlternativeBtn = document.getElementById('add-alternative-btn');
+            const closeAlternativesModalBtn = document.getElementById('close-alternatives-modal-btn');
+            const confirmationModal = document.getElementById('confirmation-modal');
+            const confirmationMessageEl = document.getElementById('confirmation-message');
+            const confirmationCancelBtn = document.getElementById('confirmation-cancel-btn');
+            const confirmationProceedBtn = document.getElementById('confirmation-proceed-btn');
+            const alertModal = document.getElementById('alert-modal');
+            const alertMessageEl = document.getElementById('alert-message');
+            const alertOkBtn = document.getElementById('alert-ok-btn');
+            const prevPageBtn = document.getElementById('prev-page');
+            const nextPageBtn = document.getElementById('next-page');
+            const pageInfoEl = document.getElementById('page-info');
+            const termsModal = document.getElementById('terms-modal');
+            const viewTermsBtn = document.getElementById('view-terms-btn');
+            const closeTermsModalBtn = document.getElementById('close-terms-modal-btn');
+            const termsModalOkBtn = document.getElementById('terms-modal-ok-btn');
+
+            const createCharmElement = (charm, index, source, isDraggable) => {
+                const charmEl = document.createElement('div');
+                charmEl.className = 'relative group flex-shrink-0 bracelet-charm-item';
+                
+                if (charm.category === 'Watch Heads' || (charm.category === 'Special Links' && charm.links > 1)) {
+                    charmEl.classList.add('watch-head');
+                }
+                
+                if (isDraggable) {
+                    charmEl.classList.add('charm-draggable');
+                    charmEl.setAttribute('draggable', true);
+                    charmEl.dataset.index = index;
+                }
+
+                let pairIndicator = charm.pairId ? `<div class="absolute top-0 left-0.5 text-gray-500 text-xs" title="Paired Charm">🔗</div>` : '';
+                charmEl.innerHTML = `
+                    <div>
+<div class="${charm.category === 'Watch Heads' ? 'h-[7rem]' : 'h-16'} rounded-md flex items-center justify-center overflow-hidden">
+                            <img src="${charm.imageUrl}" alt="${charm.id}" class="w-full h-full object-contain" crossOrigin="anonymous" draggable="false">
+                            ${pairIndicator}
+                        </div>
+                        <div class="text-xs text-center text-gray-700 mt-1">${charm.id}</div>
+                    </div>
+                    <button data-index="${index}" data-source="${source}" class="remove-charm-btn absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">&times;</button>
+                `;
+                return charmEl;
+            };
+            
+            const createGalleryCharmElement = (charm, clickHandler) => {
+                const charmEl = document.createElement('div');
+                charmEl.className = 'group cursor-pointer opacity-0';
+                charmEl.innerHTML = `
+                    <div class="aspect-square bg-white rounded-lg p-1 border border-gray-200 group-hover:border-brand-red group-hover:shadow-md transition-all duration-300 flex items-center justify-center overflow-hidden">
+                        <img src="${charm.imageUrl}" alt="${charm.id}" class="w-full h-full object-contain" crossOrigin="anonymous" draggable="false">
+                    </div>`;
+                charmEl.addEventListener('click', () => clickHandler(charm));
+                return charmEl;
+            };
+
+            const renderBracelet = () => {
+                braceletAssembly.innerHTML = '';
+                if (bracelet.length === 0) {
+                    braceletAssembly.appendChild(emptyBraceletMessage);
+                    emptyBraceletMessage.style.display = 'block';
+                } else {
+                    emptyBraceletMessage.style.display = 'none';
+                    bracelet.forEach((charm, index) => braceletAssembly.appendChild(createCharmElement(charm, index, 'bracelet', true)));
+                }
+                updateTotals();
+            };
+
+            const renderAlternatives = () => {
+                alternativesAssembly.innerHTML = '';
+                if (alternativeCharms.length === 0) {
+                    alternativesAssembly.appendChild(emptyAlternativesMessage);
+                    emptyAlternativesMessage.style.display = 'block';
+                } else {
+                    emptyAlternativesMessage.style.display = 'none';
+                    alternativeCharms.forEach((charm, index) => {
+                        const altCharmEl = createCharmElement(charm, index, 'alternatives', false);
+                        alternativesAssembly.appendChild(altCharmEl);
+                    });
+                }
+            };
+            
+            const renderCharmsForPage = (clickHandler) => {
+                const start = (currentPage - 1) * charmsPerPage;
+                const end = start + charmsPerPage;
+                const charmsToRender = currentCharmList.slice(start, end);
+                const totalPages = Math.ceil(currentCharmList.length / charmsPerPage) || 1;
+
+                anime({
+                    targets: gallery.children,
+                    opacity: [1, 0],
+                    translateY: [0, -20],
+                    duration: 200,
+                    easing: 'easeInQuad',
+                    complete: () => {
+                        gallery.innerHTML = '';
+                        charmsToRender.forEach(charm => {
+                           gallery.appendChild(createGalleryCharmElement(charm, clickHandler));
+                        });
+                        anime({
+                            targets: gallery.children,
+                            opacity: [0, 1],
+                            translateY: [20, 0],
+                            duration: 300,
+                            delay: anime.stagger(25),
+                            easing: 'easeOutQuad'
+                        });
+                    }
+                });
+
+                pageInfoEl.textContent = `Page ${currentPage} of ${totalPages}`;
+                prevPageBtn.disabled = currentPage === 1;
+                nextPageBtn.disabled = currentPage === totalPages;
+            };
+
+            const addCharmToBracelet = (charm) => {
+                if (charm.category === 'Twins') {
+                    const pairId = Date.now();
+                    bracelet.push({ ...charm, price: charm.price, part: 1, pairId: pairId });
+                    bracelet.push({ ...charm, price: 0, part: 2, pairId: pairId });
+                } else {
+                    bracelet.push(charm);
+                }
+                renderBracelet();
+            };
+            
+            const addCharmToAlternatives = (charm) => {
+                alternativeCharms.push(charm);
+                renderAlternatives();
+                closeModal(alternativesModal);
+            };
+
+            const removeCharm = (index, source) => {
+                const sourceArray = source === 'bracelet' ? bracelet : alternativeCharms;
+                const renderFunc = source === 'bracelet' ? renderBracelet : renderAlternatives;
+                const charm = sourceArray[index];
+                if (!charm) return;
+                if (charm.pairId) {
+                    bracelet = bracelet.filter(c => c.pairId !== charm.pairId);
+                    renderBracelet();
+                } else {
+                    sourceArray.splice(index, 1);
+                }
+                renderFunc();
+            };
+
+            const updateTotals = () => {
+                const total = bracelet.reduce((sum, c) => sum + (c ? c.price || 0 : 0), 0);
+                const links = bracelet.reduce((sum, c) => sum + (c ? c.links || 0 : 0), 0);
+                totalPriceEl.textContent = `${total} PHP`;
+                linkCounterEl.textContent = links;
+            };
+
+            const populateFilters = () => {
+                const categories = ['All', ...new Set(allCharms.map(c => c.category))];
+                categoryFiltersContainer.innerHTML = '';
+                categories.forEach(category => {
+                    const button = document.createElement('button');
+                    button.textContent = category;
+                    button.className = 'px-3 py-1 text-sm font-medium rounded-full transition-colors duration-200 bg-gray-200 text-gray-700 hover:bg-gray-300';
+                    if (category === 'All') button.classList.add('bg-brand-red', 'text-white');
+                    button.addEventListener('click', (e) => {
+                        document.querySelectorAll('#category-filters button').forEach(btn => {
+                            btn.classList.remove('bg-brand-red', 'text-white');
+                            btn.classList.add('bg-gray-200', 'text-gray-700');
+                        });
+                        e.currentTarget.classList.add('bg-brand-red', 'text-white');
+                        currentCharmList = category === 'All' ? allCharms : allCharms.filter(c => c.category === category);
+                        currentPage = 1;
+                        renderCharmsForPage(addCharmToBracelet);
+                    });
+                    categoryFiltersContainer.appendChild(button);
+                });
+            };
+            
+            // --- MODAL & ALERT SYSTEM ---
+            const showModal = (modalElement) => {
+                modalElement.style.display = 'flex';
+                anime({
+                    targets: modalElement.children[0],
+                    scale: [0.95, 1],
+                    opacity: [0, 1],
+                    duration: 300,
+                    easing: 'easeOutQuad'
+                });
+            };
+
+            const closeModal = (modalElement) => {
+                anime({
+                    targets: modalElement.children[0],
+                    scale: [1, 0.95],
+                    opacity: [1, 0],
+                    duration: 200,
+                    easing: 'easeInQuad',
+                    complete: () => modalElement.style.display = 'none'
+                });
+            };
+            
+            const showAlert = (message) => {
+                alertMessageEl.textContent = message;
+                showModal(alertModal);
+            };
+
+            const showConfirm = (message, onConfirm) => {
+                confirmationMessageEl.textContent = message;
+                confirmCallback = onConfirm;
+                showModal(confirmationModal);
+            };
+            
+            // --- DRAG AND DROP LOGIC ---
+            function getDragAfterElement(container, x) {
+                const draggableElements = [...container.querySelectorAll('.charm-draggable:not(.dragging)')];
+                return draggableElements.reduce((closest, child) => {
+                    const box = child.getBoundingClientRect();
+                    const offset = x - box.left - box.width / 2;
+                    if (offset < 0 && offset > closest.offset) {
+                        return { offset: offset, element: child };
+                    } else { return closest; }
+                }, { offset: Number.NEGATIVE_INFINITY }).element;
+            }
+
+            const handleDragStart = (e) => {
+                const target = e.target.closest('.charm-draggable');
+                if (!target) return;
+                draggedItem = target;
+                draggedItemIndex = parseInt(target.dataset.index);
+                setTimeout(() => target.classList.add('dragging'), 0);
+            };
+
+            const handleDragMove = (e) => {
+                if (!draggedItem) return;
+                e.preventDefault();
+                const clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+                braceletAssembly.classList.add('drag-over');
+                const afterElement = getDragAfterElement(braceletAssembly, clientX);
+                if (afterElement == null) {
+                    braceletAssembly.appendChild(draggedItem);
+                } else {
+                    braceletAssembly.insertBefore(draggedItem, afterElement);
+                }
+            };
+            
+            const handleDragEnd = () => {
+                if (!draggedItem) return;
+                braceletAssembly.classList.remove('drag-over');
+                draggedItem.classList.remove('dragging');
+                const newIndex = Array.from(braceletAssembly.children).indexOf(draggedItem);
+                const [movedItem] = bracelet.splice(draggedItemIndex, 1);
+                if (newIndex > -1) {
+                    bracelet.splice(newIndex, 0, movedItem); 
+                } else {
+                    bracelet.push(movedItem);
+                }
+                renderBracelet();
+                draggedItem = null;
+                draggedItemIndex = null;
+            };
+
+            // --- EVENT LISTENERS ---
+            braceletAssembly.addEventListener('dragstart', handleDragStart);
+            braceletAssembly.addEventListener('dragover', handleDragMove);
+            braceletAssembly.addEventListener('dragleave', () => braceletAssembly.classList.remove('drag-over'));
+            braceletAssembly.addEventListener('drop', handleDragEnd);
+            braceletAssembly.addEventListener('dragend', handleDragEnd);
+            braceletAssembly.addEventListener('touchstart', handleDragStart, { passive: false });
+            braceletAssembly.addEventListener('touchmove', handleDragMove, { passive: false });
+            braceletAssembly.addEventListener('touchend', handleDragEnd);
+
+            document.addEventListener('click', e => {
+                const removeBtn = e.target.closest('.remove-charm-btn');
+                if (removeBtn) {
+                    removeCharm(parseInt(removeBtn.dataset.index), removeBtn.dataset.source);
+                }
+            });
+
+            resetBraceletBtn.addEventListener('click', () => {
+                showConfirm("Are you sure? This will clear your entire creation.", () => {
+                    bracelet = [];
+                    alternativeCharms = [];
+                    renderBracelet();
+                    renderAlternatives();
+                });
+            });
+            
+            addAlternativeBtn.addEventListener('click', () => {
+                modalCharmGallery.innerHTML = '';
+                allCharms.forEach(charm => {
+                    modalCharmGallery.appendChild(createGalleryCharmElement(charm, addCharmToAlternatives));
+                });
+                anime({targets: modalCharmGallery.children, opacity: [0, 1], delay: anime.stagger(10)});
+                showModal(alternativesModal);
+            });
+            
+            closeAlternativesModalBtn.addEventListener('click', () => closeModal(alternativesModal));
+            alertOkBtn.addEventListener('click', () => closeModal(alertModal));
+            confirmationCancelBtn.addEventListener('click', () => closeModal(confirmationModal));
+            confirmationProceedBtn.addEventListener('click', () => {
+                if (confirmCallback) confirmCallback();
+                closeModal(confirmationModal);
+            });
+            
+            viewTermsBtn.addEventListener('click', () => showModal(termsModal));
+            closeTermsModalBtn.addEventListener('click', () => closeModal(termsModal));
+            termsModalOkBtn.addEventListener('click', () => closeModal(termsModal));
+
+            prevPageBtn.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderCharmsForPage(addCharmToBracelet);
+                }
+            });
+            nextPageBtn.addEventListener('click', () => {
+                const totalPages = Math.ceil(currentCharmList.length / charmsPerPage);
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderCharmsForPage(addCharmToBracelet);
+                }
+            });
+
+            // --- SAVE LOGIC ---
+            const buildFinalImage = (braceletCanvas, alternativesCanvas) => {
+                const finalCanvas = document.createElement('canvas');
+                const padding = 60;
+                const titleHeight = 100;
+                const detailsHeight = 100; // Increased height
+                const disclaimerHeight = 80;
+                const customerName = customerNameInput.value;
+                const customerUsername = customerUsernameInput.value;
+                
+                const alternativesTitleHeight = alternativesCanvas ? 40 : 0;
+                const alternativesSectionHeight = alternativesCanvas ? alternativesCanvas.height + alternativesTitleHeight : 0;
+                const userInfoHeight = (customerName || customerUsername) ? 60 : 0;
+
+                finalCanvas.width = Math.max(braceletCanvas.width + (padding * 2), 800);
+                finalCanvas.height = braceletCanvas.height + (padding * 2) + titleHeight + detailsHeight + userInfoHeight + alternativesSectionHeight + disclaimerHeight;
+
+                const ctx = finalCanvas.getContext('2d');
+                ctx.fillStyle = '#FFFDFB';
+                ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+
+                ctx.fillStyle = '#A70000';
+                ctx.font = `bold 40px 'Playfair Display', serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('Sora Charms', finalCanvas.width / 2, padding + 10);
+                ctx.font = `16px 'Poppins', sans-serif`;
+                ctx.fillStyle = '#374151';
+                ctx.fillText('Custom Bracelet Reference', finalCanvas.width / 2, padding + 45);
+
+                const braceletX = (finalCanvas.width - braceletCanvas.width) / 2;
+                let currentY = padding + titleHeight;
+                ctx.drawImage(braceletCanvas, braceletX, currentY);
+                
+                currentY += braceletCanvas.height + padding / 2;
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#1f2937';
+                
+                if (alternativesCanvas) {
+                    ctx.font = `bold 16px 'Poppins', sans-serif`;
+                    ctx.fillText('Alternative Charms:', padding, currentY);
+                    currentY += 25;
+                    const alternativesX = (finalCanvas.width - alternativesCanvas.width) / 2;
+                    ctx.drawImage(alternativesCanvas, alternativesX, currentY);
+                    currentY += alternativesCanvas.height + 20;
+                }
+
+                if(customerName || customerUsername){
+                     ctx.font = `bold 16px 'Poppins', sans-serif`;
+                     ctx.fillText('Customer Details:', padding, currentY);
+                     currentY += 25;
+                     ctx.font = `14px 'Poppins', sans-serif`;
+                     if(customerName) {
+                        ctx.fillText(`Name: ${customerName}`, padding, currentY);
+                     }
+                     if(customerUsername) {
+                         ctx.textAlign = 'right';
+                        ctx.fillText(`Username: ${customerUsername}`, finalCanvas.width - padding, currentY);
+                        ctx.textAlign = 'left';
+                     }
+                     currentY += 30;
+                }
+                
+                currentY += 20;
+                ctx.font = `bold 18px 'Poppins', sans-serif`;
+                ctx.fillText(`Total Links: ${linkCounterEl.textContent}`, padding, currentY);
+                ctx.textAlign = 'right';
+                ctx.fillText(`Estimated Price: ${totalPriceEl.textContent}`, finalCanvas.width - padding, currentY);
+                
+                ctx.font = `12px 'Poppins', sans-serif`;
+                ctx.fillStyle = '#6b7280';
+                ctx.fillText(`(Shipping fee not included)`, finalCanvas.width - padding, currentY + 20);
+
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#4b5563';
+                ctx.font = `italic 12px 'Poppins', sans-serif`;
+                const disclaimerY = finalCanvas.height - padding + 10;
+                ctx.fillText('Please send this image to @soracharmsph on Instagram to inquire.', finalCanvas.width / 2, disclaimerY);
+                ctx.fillText('This is a design reference only. All charms are subject to availability.', finalCanvas.width / 2, disclaimerY + 18);
+
+                const link = document.createElement('a');
+                link.download = 'sora-charms-bracelet.png';
+                link.href = finalCanvas.toDataURL('image/png');
+                link.click();
+            };
+
+            const executeSave = () => {
+                const btn = saveBraceletBtn;
+                btn.textContent = 'Saving...';
+                btn.disabled = true;
+                const originalWidth = braceletAssembly.style.width;
+                const scrollWidth = braceletAssembly.scrollWidth;
+                braceletAssembly.style.width = `${scrollWidth}px`;
+                braceletAssembly.style.overflowX = 'visible';
+
+                setTimeout(() => {
+                    html2canvas(braceletAssembly, { 
+                        backgroundColor: 'transparent', 
+                        useCORS: true, 
+                        logging: false,
+                        width: scrollWidth
+                    }).then(braceletCanvas => {
+                        braceletAssembly.style.width = originalWidth;
+                        braceletAssembly.style.overflowX = 'auto';
+
+                        if (alternativeCharms.length > 0) {
+                            html2canvas(alternativesAssembly, {
+                                backgroundColor: '#f9fafb',
+                                useCORS: true,
+                                logging: false
+                            }).then(alternativesCanvas => {
+                                buildFinalImage(braceletCanvas, alternativesCanvas);
+                                btn.textContent = 'Save My Bracelet';
+                                btn.disabled = false;
+                            });
+                        } else {
+                            buildFinalImage(braceletCanvas, null);
+                            btn.textContent = 'Save My Bracelet';
+                            btn.disabled = false;
+                        }
+                    }).catch(err => {
+                        console.error("Oops, something went wrong!", err);
+                        showAlert("Could not save the image. Please try again.");
+                        braceletAssembly.style.width = originalWidth;
+                        braceletAssembly.style.overflowX = 'auto';
+                        btn.textContent = 'Save My Bracelet';
+                        btn.disabled = false;
+                    });
+                }, 100);
+            }
+
+            saveBraceletBtn.addEventListener('click', () => {
+                const totalLinks = bracelet.reduce((sum, charm) => sum + (charm ? charm.links || 0 : 0), 0);
+                if (bracelet.length === 0) {
+                    showAlert("Your bracelet is empty! Add some charms first.");
+                    return;
+                }
+                if (alternativeCharms.length > 0 && alternativeCharms.length < 3) {
+                    showAlert("Please provide at least 3 alternative charms, or none at all.");
+                    return;
+                }
+                if (totalLinks < 18) {
+                    showConfirm("Your bracelet has fewer than 18 links. A standard bracelet is usually 18-22 links.", executeSave);
+                } else {
+                    executeSave();
+                }
+            });
+
+            // --- Initial Load ---
+            populateFilters();
+            renderCharmsForPage(addCharmToBracelet);
+            renderBracelet();
+            renderAlternatives();
+        });
+    </script>
+</body>
+</html>
